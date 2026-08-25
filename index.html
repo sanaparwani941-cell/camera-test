@@ -3,73 +3,151 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>آزمایش دوربین</title>
+<title>دوربین آزمایشی</title>
+
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
 <style>
-body { font-family: sans-serif; text-align: center; padding: 20px; }
-video { width: 100%; max-width: 500px; background: #000; }
-button, input { padding: 12px; margin: 6px; font-size: 16px; }
+body {
+    font-family: sans-serif;
+    text-align: center;
+    padding: 20px;
+}
+
+button, input {
+    padding: 12px;
+    margin: 8px;
+    font-size: 16px;
+}
+
+video {
+    width: 100%;
+    max-width: 500px;
+    background: #000;
+}
 </style>
 </head>
 
 <body>
 
-<h2>آزمایش دوربین دو موبایل</h2>
+<h2>اتصال دوربین موبایل دوم</h2>
 
-<p>موبایل دوم:</p>
-<button onclick="startCamera()">فعال کردن دوربین</button>
+<hr>
 
-<p>موبایل اول:</p>
-<input id="cameraId" placeholder="شناسه دوربین را وارد کنید">
-<button onclick="watchCamera()">مشاهده دوربین</button>
+<h3>موبایل دوم — دوربین</h3>
+
+<button onclick="startCamera()">
+فعال کردن دوربین
+</button>
+
+<p id="myId"></p>
+
+<video id="localVideo" autoplay playsinline muted></video>
+
+<hr>
+
+<h3>موبایل اول — مشاهده</h3>
+
+<input
+    id="cameraId"
+    type="text"
+    placeholder="شناسه موبایل دوم"
+>
+
+<br>
+
+<button onclick="watchCamera()">
+مشاهده دوربین دوم
+</button>
 
 <br><br>
-<video id="video" autoplay playsinline></video>
+
+<video id="remoteVideo" autoplay playsinline></video>
 
 <script>
-let peer;
-let stream;
 
-function startCamera() {
-    navigator.mediaDevices.getUserMedia({video: true, audio: false})
-    .then(function(s) {
-        stream = s;
+let peer = null;
+let cameraStream = null;
 
-        document.getElementById("video").srcObject = stream;
+
+/* موبایل دوم */
+async function startCamera() {
+
+    try {
+
+        cameraStream =
+            await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: false
+            });
+
+        document.getElementById("localVideo").srcObject =
+            cameraStream;
 
         peer = new Peer();
 
         peer.on("open", function(id) {
-            alert("شناسه دوربین:\n" + id);
+
+            document.getElementById("myId").innerText =
+                "شناسه دوربین: " + id;
+
         });
 
         peer.on("call", function(call) {
-            call.answer(stream);
+
+            call.answer(cameraStream);
+
         });
-    })
-    .catch(function(error) {
-        alert("اجازه دوربین داده نشد.");
-    });
+
+    } catch (error) {
+
+        alert(
+            "دسترسی به دوربین داده نشد."
+        );
+
+    }
 }
 
-function watchCamera() {
-    const id = document.getElementById("cameraId").value.trim();
 
-    if (!id) {
-        alert("شناسه دوربین را وارد کنید.");
+/* موبایل اول */
+function watchCamera() {
+
+    const cameraId =
+        document.getElementById("cameraId").value.trim();
+
+    if (!cameraId) {
+
+        alert(
+            "شناسه موبایل دوم را وارد کنید."
+        );
+
         return;
     }
 
     peer = new Peer();
 
     peer.on("open", function() {
-        const call = peer.call(id, new MediaStream());
+
+        const call = peer.call(cameraId);
 
         call.on("stream", function(remoteStream) {
-            document.getElementById("video").srcObject = remoteStream;
+
+            document.getElementById("remoteVideo").srcObject =
+                remoteStream;
+
         });
+
+        call.on("error", function(error) {
+
+            alert(
+                "اتصال به دوربین برقرار نشد."
+            );
+
+        });
+
     });
 }
+
 </script>
 
 </body>
