@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آزمایش دوربین</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+body { font-family: sans-serif; text-align: center; padding: 20px; }
+video { width: 100%; max-width: 500px; background: #000; }
+button, input { padding: 12px; margin: 6px; font-size: 16px; }
+</style>
+</head>
+
+<body>
+
+<h2>آزمایش دوربین دو موبایل</h2>
+
+<p>موبایل دوم:</p>
+<button onclick="startCamera()">فعال کردن دوربین</button>
+
+<p>موبایل اول:</p>
+<input id="cameraId" placeholder="شناسه دوربین را وارد کنید">
+<button onclick="watchCamera()">مشاهده دوربین</button>
+
+<br><br>
+<video id="video" autoplay playsinline></video>
+
+<script>
+let peer;
+let stream;
+
+function startCamera() {
+    navigator.mediaDevices.getUserMedia({video: true, audio: false})
+    .then(function(s) {
+        stream = s;
+
+        document.getElementById("video").srcObject = stream;
+
+        peer = new Peer();
+
+        peer.on("open", function(id) {
+            alert("شناسه دوربین:\n" + id);
+        });
+
+        peer.on("call", function(call) {
+            call.answer(stream);
+        });
+    })
+    .catch(function(error) {
+        alert("اجازه دوربین داده نشد.");
+    });
+}
+
+function watchCamera() {
+    const id = document.getElementById("cameraId").value.trim();
+
+    if (!id) {
+        alert("شناسه دوربین را وارد کنید.");
+        return;
+    }
+
+    peer = new Peer();
+
+    peer.on("open", function() {
+        const call = peer.call(id, new MediaStream());
+
+        call.on("stream", function(remoteStream) {
+            document.getElementById("video").srcObject = remoteStream;
+        });
+    });
+}
+</script>
+
+</body>
+</html>
